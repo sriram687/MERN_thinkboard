@@ -12,25 +12,39 @@ const app = express();
 const PORT = process.env.PORT || 5001
 const __dirname = path.resolve()
 
-if(process.env.NODE_ENV !== "production"){
-
+// Enable CORS
 app.use(
     cors({
-    origin : "http://localhost:5173",
-})); 
+        origin: process.env.NODE_ENV === "production" 
+            ? true
+            : "http://localhost:5173",
+        credentials: true
+    })
+); 
 
-}
 app.use(express.json());
-app.use(rateLimiter);
+app.use("/api", rateLimiter);
 
 app.use("/api/notes" , notesRoutes);
 
-if(process.env.NODE_ENV === "production"){
-    app.use(express.static(path.join(__dirname, "../frontend/dist")));
+// Health check endpoint for Docker
+app.get("/api/health", (req, res) => {
+    res.status(200).json({ 
+        status: "healthy", 
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+    });
+});
 
-    app.get("*", (req, res)=>{
-    res.sendFile(path.join(__dirname, "../frontend","dist","index.html"))
-})
+// In Docker, frontend is served by separate Nginx container
+// For standalone deployments (like Render), serve frontend static files
+if (process.env.NODE_ENV === "production" && process.env.SERVE_FRONTEND !== "false") {
+    const frontendDist = path.join(__dirname, "../frontend/dist");
+    app.use(express.static(frontendDist));
+
+    app.get("*", (req, res) => {
+        res.sendFile(path.join(frontendDist, "index.html"));
+    });
 }
 
 
