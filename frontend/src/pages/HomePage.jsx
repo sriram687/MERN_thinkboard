@@ -8,7 +8,7 @@ import api from '../../lib/axios';
 import NotesNotFound from '../components/NotesNotFound';
 
 const HomePage = () => {
-  const [isRateLimited, setIsRateLimited] = useState(true); 
+  const [isRateLimited, setIsRateLimited] = useState(false); 
   const [notes, setNotes] = useState([]);
   const [loading ,setLoading] = useState(true);
 
@@ -22,7 +22,7 @@ const HomePage = () => {
       } catch (error) {
           console.log("Error fetching notes");
           console.log(error.response)
-          if(error.response.status === 429){
+          if(error.response?.status === 429){
             setIsRateLimited(true);
           }
           else{
